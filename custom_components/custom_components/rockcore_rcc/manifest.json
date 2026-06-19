@@ -1,0 +1,12 @@
+{
+  "domain": "rockcore_rcc",
+  "name": "Rockcore RC-C / RCC Solar",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/ErwinSt/home-assistant-solarcore-energy/issues/25",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

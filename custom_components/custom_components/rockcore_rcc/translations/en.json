@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rockcore RC-C / RCC Solar",
+        "description": "Enter the same credentials used in the RC-C app.",
+        "data": {
+          "username": "Email / login name",
+          "password": "Password",
+          "update_interval": "Update interval in seconds"
+        }
+      }
+    },
+    "error": {
+      "auth": "Authentication failed. Check your RC-C credentials.",
+      "cannot_connect": "Could not connect to the RCC cloud API.",
+      "unknown": "Unexpected error. Check the Home Assistant logs."
+    },
+    "abort": {
+      "already_configured": "This account is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power": {"name": "Current power"},
+      "today_energy": {"name": "Today energy"},
+      "total_energy": {"name": "Total energy"},
+      "last_report_time": {"name": "Last report time"}
+    }
+  }
+}

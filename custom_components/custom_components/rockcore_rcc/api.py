@@ -36,6 +36,54 @@ def _as_float(value: Any) -> float | None:
         return None
 
 
+def _normalise_unit(unit: Any) -> str:
+    return str(unit or "").strip().lower().replace(" ", "")
+
+
+def _power_to_watt(value: Any, unit: Any) -> float | None:
+    """Return a power value normalised to W.
+
+    The RCC station endpoint returns both ``currentPower`` and
+    ``currentPowerUnit``. In live RC-C accounts observed so far the value can be
+    returned as a decimal kW value, for example ``0.11`` for 110 W. Home
+    Assistant, however, expects the native value to match the entity unit.
+    """
+    number = _as_float(value)
+    if number is None:
+        return None
+
+    normalised_unit = _normalise_unit(unit)
+    if normalised_unit in {"kw", "kilowatt", "kilowatts"}:
+        return number * 1000
+    if normalised_unit in {"mw", "megawatt", "megawatts"}:
+        return number * 1_000_000
+    if normalised_unit in {"w", "watt", "watts"}:
+        return number
+
+    # Fallback for accounts where the API omits the unit. For this RC-C station
+    # API, small decimal currentPower values usually mean kW. Large values are
+    # already likely to be W.
+    if abs(number) <= 20:
+        return number * 1000
+    return number
+
+
+def _energy_to_kwh(value: Any, unit: Any) -> float | None:
+    """Return an energy value normalised to kWh."""
+    number = _as_float(value)
+    if number is None:
+        return None
+
+    normalised_unit = _normalise_unit(unit)
+    if normalised_unit in {"wh", "watthour", "watthours", "w·h", "w.h"}:
+        return number / 1000
+    if normalised_unit in {"mwh", "megawatthour", "megawatthours", "mw·h", "mw.h"}:
+        return number * 1000
+    # The Home Assistant entity uses kWh. kWh is also the most common unit for
+    # the RC-C energy fields, and the API examples leave the unit blank.
+    return number
+
+
 @dataclass(slots=True)
 class RccStation:
     station_id: int
@@ -145,11 +193,11 @@ class RccClient:
         return RccStation(
             station_id=int(item.get("stationId")),
             name=item.get("stationName") or f"Station {item.get('stationId')}",
-            current_power=_as_float(item.get("currentPower")),
-            current_power_unit=item.get("currentPowerUnit") or "W",
-            total_energy=_as_float(item.get("totalEnergy")),
-            total_energy_unit=item.get("totalEnergyUnit") or "kWh",
-            today_energy=_as_float(item.get("todayEnergy")),
-            today_energy_unit=item.get("todayEnergyUnit") or "kWh",
+            current_power=_power_to_watt(item.get("currentPower"), item.get("currentPowerUnit")),
+            current_power_unit=item.get("currentPowerUnit"),
+            total_energy=_energy_to_kwh(item.get("totalEnergy"), item.get("totalEnergyUnit")),
+            total_energy_unit=item.get("totalEnergyUnit"),
+            today_energy=_energy_to_kwh(item.get("todayEnergy"), item.get("todayEnergyUnit")),
+            today_energy_unit=item.get("todayEnergyUnit"),
             last_report_time=item.get("lastReportTime"),
         )

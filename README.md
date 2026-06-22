@@ -20,6 +20,10 @@ Confirmed from the API document:
 
 ## What was implemented
 
+### Version 0.1.1 unit-conversion fix
+
+The first version exposed `currentPower` directly as W. A live RC-C account showed that the API can return current power as a decimal kW value, for example `0.11` when the inverter is producing 110 W. Version 0.1.1 normalises current power to W before exposing it to Home Assistant. Energy values are also normalised to kWh when the API reports Wh or MWh.
+
 The integration currently implements:
 
 - Home Assistant config flow
@@ -202,12 +206,12 @@ to:
 
 ### Units
 
-The API returns units as strings, but Home Assistant sensors are currently normalised to:
+The API returns units as strings, while Home Assistant entities must expose native values in the units declared by the entity. The integration now normalises values before exposing them:
 
-- `W` for current power
-- `kWh` for energy values
+- current power is exposed in `W`; API values reported as `kW` are multiplied by `1000`
+- energy values are exposed in `kWh`; API values reported as `Wh` are divided by `1000`, and `MWh` values are multiplied by `1000`
 
-The original units returned by the API are preserved as attributes. If your API account returns energy in `Wh` instead of `kWh`, conversion logic should be added before using the sensor in the Energy Dashboard.
+If the API omits `currentPowerUnit`, the integration applies a conservative RC-C fallback: small decimal `currentPower` values are treated as kW, because live testing showed `0.11` corresponds to 110 W. The original units returned by the API are preserved as attributes.
 
 ### Last report time
 
@@ -305,4 +309,4 @@ Useful next steps:
 
 ## Version
 
-Initial custom integration version: `0.1.0`.
+Current custom integration version: `0.1.1`.
